@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NEXCO中日本 速旅 料金比較ツール</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+            line-height: 1.6;
+            color: #333;
+            max-width: 600px;
+            margin: 20px auto;
+            padding: 0 15px;
+            background-color: #f4f4f4;
+        }
+        .container {
+            background-color: #fff;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        h1 {
+            text-align: center;
+            color: #005a9e;
+            font-size: 1.5em;
+        }
+        .input-group {
+            margin-bottom: 15px;
+        }
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+        input[type="number"] {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            box-sizing: border-box;
+        }
+        button {
+            width: 100%;
+            padding: 10px;
+            background-color: #007bff;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            font-size: 1em;
+            cursor: pointer;
+            transition: background-color 0.3s;
+        }
+        button:hover {
+            background-color: #0056b3;
+        }
+        #resultArea {
+            margin-top: 20px;
+            padding: 15px;
+            border-radius: 4px;
+            background-color: #e9ecef;
+            display: none; /* 初期状態は非表示 */
+        }
+        .result-title {
+            font-size: 1.2em;
+            font-weight: bold;
+            margin-bottom: 10px;
+        }
+        .result-details p {
+            margin: 5px 0;
+        }
+        .お得 {
+            color: #28a745;
+        }
+        .損 {
+            color: #dc3545;
+        }
+        .ほぼ同じ {
+            color: #ffc107;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h1>速旅「諏訪湖・八ヶ岳・清里ドライブプラン」料金判定ツール</h1>
+        
+        <div class="input-group">
+            <label for="normalRoundTripToll">キャンペーンを使わない場合の往復料金</label>
+            <p style="font-size: 0.8em; color: #666; margin-top: 0; margin-bottom: 10px;">
+                <a href="https://www.driveplaza.com/dp/SearchQuick?startPlaceKana=&arrivePlaceKana=&searchHour=17&searchMinute=40&kind=1&carType=1&priority=2&keiyuPlaceKana=&keiyuPlaceKana2=&keiyuPlaceKana3=&keiyuPlaceKana4=&keiyuPlaceKana5=&searchYear=2025&searchMonth=10&searchDay=2&selectickindflg=0" target="_blank" rel="noopener noreferrer">こちら</a>
+                から出発ICに乗車する最寄りのIC、<strong style="color: red;">到着ICに「諏訪南」を入力</strong>して料金を検索し、<strong style="color: red;">日中のETC料金×往復分</strong>を入力してください。
+                <br>※深夜割引ありの料金は入力せず、日中の料金を入力してください
+            </p>
+            <input type="number" id="normalRoundTripToll" placeholder="例: 5940">
+        </div>
+
+        <div class="input-group">
+            <label for="extraCampaignToll">キャンペーン対象外区間の往復料金（もしあれば）</label>
+            <p style="font-size: 0.8em; color: #666; margin-top: 0; margin-bottom: 10px;">
+                最寄りのICから乗車して対象エリアまで移動する場合は、<a href="https://www.driveplaza.com/dp/SearchQuick?startPlaceKana=&arrivePlaceKana=&searchHour=17&searchMinute=40&kind=1&carType=1&priority=2&keiyuPlaceKana=&keiyuPlaceKana2=&keiyuPlaceKana3=&keiyuPlaceKana4=&keiyuPlaceKana5=&searchYear=2025&searchMonth=10&searchDay=2&selectickindflg=0" target="_blank" rel="noopener noreferrer">もう一度こちら</a>から出発ICに乗車する最寄りのIC、到着ICに<a href="https://hayatabi.c-nexco.co.jp/img/cms/1739839907218.pdf" target="_blank" rel="noopener noreferrer">対象エリア</a>のICを入力して検索し、その区間の往復料金を入力してください。
+            </p>
+            <input type="number" id="extraCampaignToll" placeholder="例: 1460">
+        </div>
+
+        <button id="calculateButton">判定する</button>
+
+        <div id="resultArea">
+            <p>数値を入力して「判定する」ボタンを押してください。</p>
+        </div>
+    </div>
+
+    <script>
+        document.getElementById('calculateButton').addEventListener('click', function() {
+            const CAMPAIGN_FEE = 3900;
+            const THRESHOLD = 500; // ほぼ同額と判定する差額
+
+            const normalRoundTripToll = parseInt(document.getElementById('normalRoundTripToll').value) || 0;
+            const extraCampaignToll = parseInt(document.getElementById('extraCampaignToll').value) || 0;
+
+            const totalNormalCost = normalRoundTripToll;
+            const totalCampaignCost = CAMPAIGN_FEE + extraCampaignToll;
+
+            const resultArea = document.getElementById('resultArea');
+            let content = '';
+
+            if (totalNormalCost > totalCampaignCost + THRESHOLD) {
+                // パターン1: お得
+                const difference = totalNormalCost - totalCampaignCost;
+                content = `
+                    <div class="result-title お得">🉐 お得です！キャンペーンに申し込みましょう！</div>
+                    <div class="result-details">
+                        <p>キャンペーンを使わない場合: ${totalNormalCost.toLocaleString()} 円</p>
+                        <p>キャンペーンを使う場合: ${totalCampaignCost.toLocaleString()} 円 (プラン料金 ${CAMPAIGN_FEE.toLocaleString()}円 + 対象外区間 ${extraCampaignToll.toLocaleString()}円)</p>
+                        <p><strong>差額: ${difference.toLocaleString()} 円お得です！</strong></p>
+                    </div>
+                `;
+            } else if (totalNormalCost < totalCampaignCost - THRESHOLD) {
+                // パターン2: 損
+                const difference = totalCampaignCost - totalNormalCost;
+                content = `
+                    <div class="result-title 損">🤔 元が取れない可能性が高いです。</div>
+                    <div class="result-details">
+                        <p>キャンペーンを使わない場合: ${totalNormalCost.toLocaleString()} 円</p>
+                        <p>キャンペーンを使う場合: ${totalCampaignCost.toLocaleString()} 円 (プラン料金 ${CAMPAIGN_FEE.toLocaleString()}円 + 対象外区間 ${extraCampaignToll.toLocaleString()}円)</p>
+                        <p><strong>差額: ${difference.toLocaleString()} 円割高になります。</strong></p>
+                        <p><small>補足: 今回は通常のETC割引で走行する方がお得かもしれません。</small></p>
+                    </div>
+                `;
+            } else {
+                // パターン3: ほぼ同じ
+                const difference = Math.abs(totalNormalCost - totalCampaignCost);
+                content = `
+                    <div class="result-title ほぼ同じ">⚖️ 料金はほぼ同じです。</div>
+                    <div class="result-details">
+                        <p>キャンペーンを使わない場合: ${totalNormalCost.toLocaleString()} 円</p>
+                        <p>キャンペーンを使う場合: ${totalCampaignCost.toLocaleString()} 円 (プラン料金 ${CAMPAIGN_FEE.toLocaleString()}円 + 対象外区間 ${extraCampaignToll.toLocaleString()}円)</p>
+                        <p><strong>差額はわずか ${difference.toLocaleString()} 円です。</strong></p>
+                        <p><small>補足: 料金に大きな差はありません。走行プランの柔軟性を重視するなら通常走行、安心感を求めるならキャンペーン利用も選択肢です。</small></p>
+                    </div>
+                `;
+            }
+
+            resultArea.innerHTML = content;
+            resultArea.style.display = 'block';
+        });
+
+        // 初期案内文の表示
+        const resultArea = document.getElementById('resultArea');
+        resultArea.innerHTML = '<p>数値を入力して「判定する」ボタンを押してください。</p>';
+        resultArea.style.display = 'block';
+
+    </script>
+
+</body>
+</html>
